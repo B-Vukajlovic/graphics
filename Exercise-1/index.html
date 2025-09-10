@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport" />
+    <meta charset=utf-8>
+    <link rel="stylesheet" href="shared.css" />
+</head>
+<body>
+    <canvas id="myCanvas" class="centered small_canvas" width="160" height="120"></canvas>
+    <div class="module-selector">
+        <label for="moduleSelect">Choose a module:</label>
+        <select id="moduleSelect">
+            <option value="conway.js">Conway</option>
+            <option value="lines.js">Lines</option>
+            <option value="triangles.js">Triangles</option>
+        </select>
+        <button id="runModule">Run</button>
+    </div>
+    <div style="text-align: center; margin-top: 10px;">
+        <button id="debugBtn" style="padding: 10px 20px; font-size: 14px; cursor: pointer; margin-right: 10px;">
+            Toggle Debug Mode
+        </button>
+        <button id="resetBtn" style="padding: 10px 20px; font-size: 14px; cursor: pointer; margin-right: 10px;">
+            Reset Access Count
+        </button>
+        <button id="benchmarkBtn" style="padding: 10px 20px; font-size: 14px; cursor: pointer;">
+            Run Benchmark (10000 triangles)
+        </button>
+        <div id="debugStatus" style="margin-top: 5px; font-weight: bold; color: #666;"></div>
+        <div id="benchmarkResult" style="margin-top: 5px; font-weight: bold;"></div>
+    </div>
+</body>
+<script>
+    let currentScript = null;
+    let intervalId = null; // Track the interval timer
+
+    document.getElementById('runModule').addEventListener('click', () => {
+        const selectedModule = document.getElementById('moduleSelect').value;
+
+        // Clear the interval timer if it exists
+        if (intervalId) {
+            clearInterval(intervalId);
+            intervalId = null;
+        }
+
+        // Remove the currently loaded script if it exists
+        if (currentScript) {
+            document.body.removeChild(currentScript);
+            currentScript = null;
+        }
+
+        // Reset the canvas state
+        const canvas = document.getElementById('myCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Load the new module with cache busting
+        currentScript = document.createElement('script');
+        currentScript.type = 'module';
+        currentScript.src = selectedModule + '?t=' + Date.now(); // Add timestamp to prevent caching
+        document.body.appendChild(currentScript);
+    });
+
+    // Allow modules to set the interval timer
+    window.setGameInterval = (id) => {
+        if (intervalId) {
+            clearInterval(intervalId); // Clear any existing interval
+        }
+        intervalId = id; // Set the new interval
+    };
+</script>
+</html>

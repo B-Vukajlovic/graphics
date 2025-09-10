@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercise 2: The Viewing Pipeline</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px;
+            background: #f9f9f9;
+        }
+        section {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+            margin-bottom: 24px;
+            padding: 24px;
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #e74c3c;
+        }
+        figure {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 24px 0;
+        }
+        figure img {
+            max-width: 100%;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        figcaption {
+            text-align: center;
+            font-style: italic;
+            color: #666;
+            margin-top: 8px;
+        }
+        ul, ol {
+            margin-left: 24px;
+        }
+        li {
+            margin: 8px 0;
+        }
+        @media (max-width: 700px) {
+            figure {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Graphics and Game Technology</h1>
+    <section>
+        <h2>Exercise 2: The Viewing Pipeline</h2>
+        This exercise is divided into three parts, each focusing on a different
+        aspect of the viewing pipeline:
+        <ol>
+            <li><strong><a href="#transformations">Matrix transformations</a></strong>:
+            Implement a series of matrix transformations to manipulate 3D objects.</li>
+            <li><strong><a href="#lookat">LookAt</a></strong>:
+            Learn how to create a view matrix that simulates a camera.</li>
+            <li><strong><a href="#projection">Projection</a></strong>:
+            Implement a composited matrix that represents the viewing pipeline needed to go from a 3D object to a rasterized representation on a 2D canvas.</li>
+        </ol>
+        You'll need a simple HTTP server to run the code. Again, we'll use node.js, so make
+        sure that you have that installed. To set up the project, follow these steps:
+        <pre><code>
+        # Install dependencies
+        npm install
+
+        # Start development server
+        npm run dev</code></pre>
+        Then, open your web browser and navigate to
+        <code>http://localhost:5173/</code> to view the assignment.
+
+        <p>
+            You will see two canvases: one for software rendering, which will
+            be used for rendering the 3D object using the functions
+            you implement. This will not show anything until you implemented 
+            your own code. The other WebGL canvas uses the javascript version 
+            of OpenGL for rasterization, which shows a rotating coloured cube.
+            If you implemented everything correctly, both canvases should display the 
+            same 3D object, pixel-perfect.
+        </p>
+    </section>
+    <section>
+        <h1 id="transformations">1. Matrix Transformations</h1>
+        <p>
+            In computer graphics, matrix transformations are used to manipulate
+            3D objects in a scene. This includes operations like translation,
+            rotation, and scaling. By representing these transformations as
+            matrices, we can easily combine multiple transformations into a
+            single operation.
+        </p>
+        <p>
+            The basic idea is to represent each transformation as a matrix and
+            then multiply these matrices together to get a single transformation
+            matrix. This combined matrix can then be applied to the vertices of
+            3D objects to achieve the desired effect.
+        </p>
+        <p>
+            For example, to rotate an object around the Y-axis and then translate
+            it, we would first create a rotation matrix and a translation matrix,
+            multiply them together, and then apply the resulting matrix to the
+            object's vertices.
+        </p>
+        <p>
+            In this exercise, you will implement several matrix transformation
+            functions, including translation, rotation, and scaling. You will
+            then compose these transformations into a single matrix
+            that can be applied to 3D objects.
+        </p>
+        <p>Implement the following matrix transformation functions in
+            <code>lib/mat4.js</code>:
+            <ul>
+                <li><code>rotationX(angle)</code>: return a rotation matrix that performs a rotation around the X-axis using an angle in radians.</li>
+                <li><code>rotationY(angle)</code>: return a rotation matrix that performs a rotation around the Y-axis using an angle in radians.</li>
+                <li><code>rotationZ(angle)</code>: return a rotation matrix that performs a rotation around the Z-axis using an angle in radians.</li>
+                <li><code>translation(pos)</code>: return a translation matrix that translates by a vector (x,y,z).</li>
+                <li><code>scale(scale)</code>: return a scaling matrix that scales by factors (scale.x, scale.y, scale.z).</li>
+            </ul>
+        </p>
+        <p>
+            Also implement the matrix-matrix and matrix-vector multiplication
+            functions:
+            <ul>
+                <li><code>multiply(a, b)</code>: return the product of two matrices a and b.</li>
+                <li><code>apply(point, matrix)</code>: return the result of multiplying a point by a matrix.</li>
+            </ul>
+        </p>
+        <h2>Tips & Tricks</h2>
+        <ul>
+            <li>For rotation matrices, use the angle in radians. If you ever need to 
+            convert degrees to radians, use the formula: radians = degrees * (Math.PI / 
+            180).</li>
+            <li>Test your functions with known values to ensure they work correctly. For example, the identity matrix should not change a vector when applied.</li>
+            <li>The software rendering part will not do much until you have completed all functions, including the ones that come after this one.
+            To test your functions, write test cases (or use an LLM to write them for you)!</li>
+        </ul>
+    </section>
+
+    <section>
+        <h1 id="lines">2. The lookAt() function</h1>
+        <p>
+            The <code>lookAt(eye, center, up)</code> function is used to create a view 
+            matrix that simulates a camera looking at a point in 3D space. This is 
+            essential for rendering 3D scenes from a specific viewpoint.
+        </p>
+        <p>
+            The function takes three parameters: <code>eye</code> the position of the 
+            camera, <code>center</code> the target point the camera is looking at, and
+            <code>up</code> the vector that defines the camera's orientation.
+        </p>
+        <p>
+            The basic idea is to construct a coordinate system for the camera
+            using these three vectors. This involves computing the forward,
+            right, and up vectors, and then creating a view matrix from them. 
+            Refer to the FCG book and the lecture sheets for more details.
+        </p>
+        <p>
+            Implement the <code>lookAt</code> function
+            in <code>lib/mat4.js</code>:
+        </p>
+        <ul>
+            <li><code>lookAt(eye, center, up)</code>: Create a view matrix from the 
+            camera position <code>eye</code>, looking at the point <code>center</code>,
+            and using the <code>up</code> vector to define the camera's               
+            orientation.
+            </li>
+        </ul>
+    </section>
+
+    <section>
+        <h1 id="projection">3. Projection</h1>
+        <p>
+            The projection step requires you to create the composite matrix that is instrumental for rendering 3D objects onto a 2D
+            canvas. This involves transforming the 3D coordinates of the objects into the scene, applying the perspective projection matrix,
+            and mapping the resulting clip space coordinates into 2D screen coordinates.
+        </p>
+        <p>
+            In this exercise, you will implement the perspective projection
+            matrix in <code>lib/mat4.js</code> and the Model-View-Projection ("MVP") matrix returned by <code>applyTransformations</code>
+            (in <code>main.js</code>) that make up the rendering pipeline. This matrix will be used to transform
+            the 3D coordinates of the objects into 2D screen coordinates.
+        </p>
+        <ul>
+            <li>Implement <code>perspective(fovy, aspect, near, far)</code>: Return a perspective projection matrix with the given parameters: <code>fov</code>: field of view (the vertical "opening" angle of the camera, in radians), <code>aspect</code>: aspect ratio of the viewport, <code>near</code>: position of the near clipping plane, <code>far</code>: position of the far clipping plane.</li>
+            <li>Implement <code>applyTransformations(transform, cameraTransform)</code>: This function must return a composited matrix that combines the model, view, and projection matrices into a single MVP matrix.</li>
+        </ul>
+        <h2>Tips & Tricks</h2>
+        <ul>
+            <li>The order of matrix multiplication matters! Make sure to apply the transformations in the correct order to achieve the desired effect. The WebGL version does rotation in the order XYZ (first rotation around the X-axis, then Y-axis, and finally Z-axis). Scaling, rotation and translation is applied in this order as well (SRT).</li>
+            <li>Test your projection matrix with known values to ensure it works correctly. For example, a point at (0, 0, -1) should be projected to the center of the screen.</li>
+            <li>Remember that the perspective projection matrix transforms points from camera space to clip space, which is then mapped to screen coordinates.</li>
+            <li>Consider implementing a simple user interface that allows users to manipulate the camera position and orientation interactively.</li>
+        </ul>
+    </section>
+
+</body>
+</html>

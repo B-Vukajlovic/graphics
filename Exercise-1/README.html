@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercise 1: Rasterisation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px;
+            background: #f9f9f9;
+        }
+        section {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+            margin-bottom: 24px;
+            padding: 24px;
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #e74c3c;
+        }
+        figure {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 24px 0;
+        }
+        figure img {
+            max-width: 100%;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        figcaption {
+            text-align: center;
+            font-style: italic;
+            color: #666;
+            margin-top: 8px;
+        }
+        ul, ol {
+            margin-left: 24px;
+        }
+        li {
+            margin: 8px 0;
+        }
+        @media (max-width: 700px) {
+            figure {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Graphics and Game Technology</h1>
+    <section>
+        <h2>Exercise 1: Rasterization</h2>
+        This exercise is divided into three parts, each focusing on a different
+        aspect of rasterization:
+        <ol>
+            <li><strong><a href="#conway">Conway's Game of Life</a></strong>:
+            Implement a cellular automaton that simulates life on a grid.</li>
+            <li><strong><a href="#lines">Midpoint Line Algorithm</a></strong>:
+            Learn how to draw lines using a classic algorithm.</li>
+            <li><strong><a href="#triangle">Triangle Rasterization</a></strong>:
+            Implement a method to rasterize triangles on a canvas.</li>
+        </ol>
+        You'll need a simple HTTP server to run the code. The framework comes with a node.js setup, so make sure to have that installed if you want to use that.
+        We recommend you install node from the <a href="https://nodejs.org/en/download/">official website</a> instead of using a package manager, as this ensures you get the latest stable version.
+        To set up the project, follow these steps:
+        <pre><code>
+        # Install dependencies
+        npm install
+
+        # Start development server
+        npm run dev</code></pre>
+        Then, open your web browser and navigate to
+        <code>http://localhost:5173/</code> to view the assignment.
+
+        <p>Alternatively, you can use Python's
+        built-in HTTP server or any other simple server of your choice. For
+        example, if you have Python installed, you can run the following command
+        in the terminal from the directory containing this file:
+        <pre><code>python -m http.server 5173</code></pre>
+        Then, open your web browser and navigate to
+        <code>http://localhost:5173/</code> to view the assignment.</p>
+    </section>
+    <section>
+        <h1 id="conway">1. Conway's Game of Life</h1>
+        <p>
+            In 1970, the British mathematician James Conway invented a game that
+            we now call "Conway's Game of Life". It is a peculiar game in that
+            it has no players: it is completely played by a computer from an
+            initial playing position and using a simple set of rules. The game
+            takes place on a two-dimensional orthogonal grid of cells, the state
+            of which can either be "alive" or "dead". Initially, the grid is
+            "seeded" with a random spray of dead and alive cells. After that,
+            the game repeatedly traverses the grid and for each cell applies the
+            following rules:
+        </p>
+        <ol>
+            <li>If the cell is alive and has fewer than two live neighbours, it
+            dies, as if by underpopulation.</li>
+            <li>If the cell is alive and has two or three live neighbours, it
+            lives on to the next generation.</li>
+            <li>If the cell is alive and has more than three live neighbours, it
+            dies, as if by overpopulation.</li>
+            <li>If the cell is dead and has exactly three live neighbours, it
+            becomes a live cell, as if by reproduction.</li>
+        </ol>
+        <p>
+            These simple rules generate patterns on the grid that are
+            fascinating to watch: clusters of cells appear to grow and shrink
+            in-and-out of existence, static patterns remain unchanged until they
+            are invaded by neighbouring cells, oscillating patterns that
+            "pulsate" and even "spaceships" that travel over the grid.  
+            Conway's Game of Life falls in the family of systems that are now
+            commonly called "cellular automata". These systems exhibit
+            properties that make them very useful for use in simulations and
+            computations. In fact, Conway's Game of Life is Turing complete
+            which means that it is capable of universal computing!
+        </p>
+    
+        <h2>Assignment</h2>
+        <p>
+            Open <code>conway.js</code> in your editor and implement Conway's
+            Game of Life as a web application, using JavaScript. When you select and run the
+            <code>Conway</code> module, the framework does little more than
+            create a HTML canvas and sets up an interval timer to repeatedly
+            call a function 
+            <code>updateGameArea()</code>. Your job is to fill in the blanks
+            (read the comments in the code):
+        </p>
+        <ol>
+            <li>
+                Begin by implementing <code>getPixel()</code> and
+                <code>putPixel()</code>. Both these functions must address the
+                pixel at position <code>(x,y)</code> in the grid. However, in
+                the framework the grid is stored in a linear array. Implement
+                the code that addresses the correct element in this array. Two
+                things you should note:
+                <ol>
+                    <li>
+                        Each pixel is represented by <em>four</em> elements in
+                        the array that represent its colour: the first for red
+                        ('r'), the second for green ('g'), the third for blue
+                        ('b') and the fourth for transparency ('a' or α for alpha).
+                        Together they are often represented as "(r,g,b,a)" while
+                        images that are stored this way are referred to as
+                        "RGBA". An opaque white pixel is represented as
+                        (255,255,255,255), a transparent black pixel as
+                        (0,0,0,0).
+
+                        In our game we need to store two states: "alive" or
+                        "dead". Think about how you want to reflect these in
+                        pixel colours.
+                    </li>
+                    <li>
+                        The framework exposes <em>two</em> arrays:
+                        <code>drawData</code> which is the array that is visible
+                        on screen and that we suggest you use in
+                        <code>setPixel()</code> and <code>copyData</code> 
+                        which is a copy that we suggest you use in
+                        <code>getPixel()</code>. Think about this for a minute:
+                        why do we need two arrays?
+                    </li>
+                </ol>
+            </li>
+            <li>
+                Implement <code>updateGameArea()</code> which iterates over all
+                cells in the grid and applies the above four rules to each cell.
+            </li>
+        </ol>
+        <p>
+            We probably don't need to tell you this, but just in case: Any time
+            you make a change to the source code, you may have to reload the web
+            page to see the effect, depending on how you serve the application to the
+            browser. Using the "vite" development server, reloads should be automatic,
+            but not if you use Python's built-in HTTP server.
+            Also; it helps to open a console view to see
+            any warnings or errors (F12 in most browsers). If your program works
+            correctly, you should end up with an animated view, a still of which
+            is shown in the figure below.
+        </p>
+        <figure>
+            <div>
+                <img src="img/conway.png" alt="An example of a pattern your
+                Conway's Game of Life could produce">
+                <figcaption>An example of a pattern your Conway's Game of Life
+                could produce.</figcaption>
+            </div>
+        </figure>
+    </section>
+
+    <section>
+        <h1 id="lines">2. Drawing lines with the Midpoint Line Algorithm</h1>
+        <p>
+            Drawing a line can be considered one of the most elementary
+            functions that a graphics library must perform. Nowadays, a
+            programmer almost never has to write such a function himself. Most
+            computers have graphics hardware that draw lines through specialised
+            hardware. In fact, most basic drawing operations are executed
+            directly by the graphics hardware (drawing lines, triangles,
+            rectangles, copying parts of the screen, etc.). However, to get some
+            appreciation of the complexity of such a simple function, this
+            assignment introduces you to a commonly used algorithm for drawing
+            lines. You will implement the classic Midpoint Line Algorithm (MLA)
+            that was developed by Bresenham in the mid 1960s.
+        </p>
+    
+        <h2>First step: the Midpoint Line Algorithm</h2>
+        <p>
+            We suggest you solve this problem in smaller, easier steps. We
+            break up the coordinate system in 8 octants relative to the origin.
+            The first octant lies between 0 and 45 degrees: the section between
+            a horizontal line to the right and the line rotated around the
+            origin 45 degrees counter-clockwise (see figure below and the explanations in the lecture slides).
+            <div style="text-align: center;">
+                <img src="img/octants.png" alt="Break-up of the coordinate system into octants" width="30%">
+                <figcaption>Break-up of the coordinate system into octants.</figcaption>
+            </div>
+        </p>
+        <p>
+            First write a function called <code>plotLineOctant1()</code> that
+            only considers lines with a slope between 0 and 1 and whose starting
+            point is on the left side. This means that only the lines in the
+            first octant will be drawn.
+        </p>
+        <p>
+            Modify the code in <code>lines.js</code> so that only one line is
+            drawn, for example by temporarily removing the for-loop and adding a
+            single <code>plotLineOctant1()</code> function call that draws a
+            line between (100,100) and (200,90).
+        </p>
+        <p>
+            Only if this works should you proceed with the next step.
+        </p>
+
+        <h2>Second step: reflections</h2>
+        <p>
+            Next, modify your code so that it works for all octants. To begin
+            with this extension, first determine in which octant the line will
+            fall. This can be done by looking at the sign of <code>x1-x0</code>
+            and <code>y1-y0</code> as well as the sign of
+            <code>(x1-x0)-(y1-y0)</code>. Write a function that maps the
+            resulting 8 cases to the corresponding octants (the usual ordering
+            of octants is to begin with octant 1 from the previous step, and to
+            continue counter-clockwise).
+        </p>
+        <p>
+            If you examine the properties of the second octant, you will notice
+            that it is actually only mirrored on a line with slope 1. Therefore,
+            you can copy your algorithm and carefully replace some of the
+            <code>y</code>'s by <code>x</code>'s and vice versa, in such a way
+            that we move each step to the north and north east, respectively
+            instead of moving to the east and north east direction as we did for
+            the first octant. Try this to see if it works.
+        </p>
+        <p>
+            Similar modifications apply for the other octants: work out the idea
+            of reflections for the other six remaining octants.
+        </p>
+
+        <h2>Third step: refactoring your code</h2>
+        <p>
+            As you probably noticed, this method blows up the size of your
+            program considerably. It is not considered good software engineering
+            practice to copy the same piece of code eight times with only slight
+            modifications such as flipping x's and y's or changing the signs in
+            some expressions. Look for a more general solution that is
+            non-redundant, i.e. avoid code repetitions whenever possible. This
+            can be done by refactoring your program by means of introducing new
+            variables and functions.
+        </p>
+        <figure>
+            <div>
+                <img src="img/lines.png" alt="What we expect your program to do." style="width:100%;">
+                <figcaption>What we expect your program to do (colours may be different).</figcaption>
+            </div>
+        </figure>
+    </section>
+
+    <section>
+        <h1 id="triangle">3. Triangle Rasterization</h1>
+        
+        <p>
+            Modern graphics hardware is capable of drawing millions of triangles
+            per second. The exact hardware implementations are
+            mostly kept secret, so as not to give the competition an advantage.
+            However, the basic principles of triangle rasterization are well
+            understood and documented.
+            In this assignment you will implement the triangle rasterization
+            method as described in the FCG book (see the PDF that comes with
+            this assignment).
+        </p>
+        
+        <h2>Framework</h2>
+        
+        <p>
+            The framework in <code>triangles.js</code> attempts to draw the
+            triangles shown below. It
+            uses the method <code>PutPixel()</code> that you wrote earlier
+            to set the colour of a single pixel. The
+            <code>x</code> and <code>y</code> values are the (integer)
+            coordinates of the pixel to be set, while the <code>r</code>,
+            <code>g</code> and <code>b</code> values determine the pixel's
+            colour (in the range 0 up to 255 per colour component).
+        </p>
+        
+        <p>
+            Note that the origin -- the pixel with coordinates (0,0) -- is at
+            the <em>upper-left</em> of the screen, the x-axis points to the
+            right and y-axis points down. Also note that coordinates of triangle
+            vertices are specified in floating-point format.
+        </p>
+         
+        <h2>Basic rasterization</h2>
+        
+        <p>
+            Implement the basic triangle rasterization algorithm described on
+            page 165 by filling in the function <code>drawTriangle()</code> in
+            <code>triangles.js</code>. At this point, do not worry about pixels
+            that happen to be exactly on triangle edges.
+        </p>
+        
+        <p>
+            A useful trick when implementing your algorithm can be to initially
+            ignore the colour values passed to the function and instead colour
+            the pixels drawn using the three barycentric coordinates for the
+            pixel (suitably scaled to cover the range 0 to 255 per colour 
+            channel).
+        </p>
+
+        <h2>Dealing with shared edges</h2>
+        
+        <p>
+            When you are sure your implementation behaves as it should, the next
+            step would be to add the method that deals with pixels exactly on
+            triangle edges. As noted in the FCG book, the off-screen point
+            method should ensure that pixels that are on an edge shared by two
+            triangles are drawn for only one of the triangles. But as the output
+            image only shows the final pixel colour we have no way of knowing if
+            a pixel's colour was actually set more than once.
+        </p>
+        
+        <p>
+            That's what the <code>Toggle Debug Mode</code> and <code>Reset Access Count</code>
+            buttons are for. Implement a system that tracks the number of times each pixel is
+            accessed during triangle rasterization.
+            When debug mode is enabled, instead
+            of storing the interpolated triangle colors, the rasterizer should display
+            a visualization showing how many times each pixel was accessed.
+            This way we can literally see how many
+            times a pixel was set and detect shared edges where pixels are not
+            accessed exactly once.
+        </p>
+        
+        <p>
+            The framework includes a boolean flag
+            <code>debugMode</code>, which you can toggle with the
+            <code>Toggle Debug Mode</code> button, and a 
+            <code>pixelAccessCount</code> array that tracks access frequency.
+            In your triangle rasterization function, implement logic so that when debug mode is enabled,
+            pixels are colored based on their access count rather than using Gouraud shading.
+            The debug visualization should distinguish three different cases:
+        </p>
+        
+        <ul>
+            <li>Never accessed: colour (0, 0, 0) - background colour</li>
+            <li>Accessed once: colour (128, 0, 0) - dark red</li>
+            <li>Accessed 2+ times: colour (255, 0, 0) - bright red</li>
+        </ul>
+        
+        <p>
+            The framework also provides a <code>Reset Access Count</code> button to clear
+            the access tracking array, allowing you to test different triangle
+            configurations.
+        </p>
+        
+        <p>
+            When you test this debug mode with overlapping triangles, you should see shared edges and
+            overlapping areas highlighted in bright red, indicating pixels that were
+            rasterized multiple times.
+        </p>
+        
+        <p>
+            Add the method described in the FCG book to
+            <code>drawTriangle()</code> and verify that the shared edges are
+            now handled correctly by ensuring pixels on shared edges are only
+            rasterized once.
+        </p>
+
+        <h2>Optimizations</h2>
+        
+        <p>
+            As the FCG book notes; there is a lot of potential to optimize the
+            algorithm. We can incrementally compute the values of α, β and γ,
+            instead of fully computing them for each pixel. We can also
+            terminate the innermost loop early depending on the tests on the α,
+            β and γ values.
+        </p>
+        
+        <p>
+            Copy the triangle rasterization function you have made so far into
+            a function <code>drawTriangleOptimized()</code>. Then
+            alter this function to add the optimizations described in the
+            previous paragraph and any others you can think of. Use the
+            <code>Run Benchmark</code> button to measure the performance of your
+            implementation. The benchmark runs the rasterization of 10,000
+            triangles and reports the time taken in milliseconds.
+        </p>
+        
+        <p>
+            Check your optimized version against the original one, to make sure
+            the output of the optimized version is not different from the
+            unoptimized one.
+        </p>
+        <figure>
+            <div>
+                <img src="img/triangles.png" alt="Triangle rasterization result">
+                <figcaption>This is what your triangle rasterization should look like.</figcaption>
+            </div>
+        </figure>
+    </section>
+</body>
+</html>
