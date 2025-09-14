@@ -127,8 +127,25 @@ function drawObject(object, mvp) {
 }
 
 function applyTransformations(transform, cameraTransform){
-    /* Implement this function */
-    return Mat4.identity();
+  const S  = Mat4.scale([transform.scale.x, transform.scale.y, transform.scale.z]);
+  const Rx = Mat4.rotationX(transform.rotation.x);
+  const Ry = Mat4.rotationY(transform.rotation.y);
+  const Rz = Mat4.rotationZ(transform.rotation.z);
+  const T  = Mat4.translation([transform.position.x, transform.position.y, transform.position.z]);
+
+  const R   = Mat4.multiply(Mat4.multiply(Rz, Ry), Rx);
+  const RS  = Mat4.multiply(R, S);
+  const M   = Mat4.multiply(T, RS);
+
+  const eye = [cameraTransform.position.x, cameraTransform.position.y, cameraTransform.position.z];
+  const center = [eye[0], eye[1], eye[2] - 1];
+  const up = [0, 1, 0];
+
+  const V = Mat4.lookAt(eye, center, up);
+
+  const MV  = Mat4.multiply(V, M);
+  const MVP = Mat4.multiply(projection, MV);
+  return MVP;
 }
 
 let imageData = ctx.createImageData(width, height);
