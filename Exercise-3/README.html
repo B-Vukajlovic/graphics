@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercise 3: Texture Mapping</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px;
+            background: #f9f9f9;
+        }
+        section {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+            margin-bottom: 24px;
+            padding: 24px;
+        }
+        h1, h2 {
+            color: #2c3e50;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #e74c3c;
+        }
+        figure {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 24px 0;
+        }
+        figure img {
+            max-width: 100%;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        figcaption {
+            text-align: center;
+            font-style: italic;
+            color: #666;
+            margin-top: 8px;
+        }
+        ul, ol {
+            margin-left: 24px;
+        }
+        li {
+            margin: 8px 0;
+        }
+        @media (max-width: 700px) {
+            figure {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Graphics and Game Technology</h1>
+    <section>
+        <h2>Exercise 3: Phong Shading and Texture Mapping</h2>
+        <p>
+            In this assignment, you must implement Phong shading and texture mapping in a software rasterizer. You will extend your knowledge of transformations and rasterization by simulating surface shading using the Phong model and by mapping 2D images (textures) onto a skybox and a 3D model. This exercise will help you understand how UV coordinates are used to sample textures and how to apply them correctly in the rendering pipeline.
+        </p>
+        <p>
+            The main tasks are:
+        <ol>
+            <li>Implement <strong><code>calculatePhongLighting()</code>:</strong> Implement Phong shading to simulate lighting on surfaces.</li>
+            <li>Implement <strong><code>nearestSample()</code>:</strong> Implement nearest-neighbor sampling to fetch colors from a texture using UV coordinates.</li>
+            <li>In the triangle rasterization (<code>drawTriangle()</code>), implement <strong>perspective-correct texture interpolation:</strong> Interpolate UV coordinates across triangles using barycentric coordinates and perspective correction.</li>
+            <li>Implement <strong><code>drawSkybox()</code>:</strong> Use a cube map (skybox) texture to render a background that responds to camera rotation.</li>
+        </ol>
+        </p>
+        <p>
+            You will work in <code>main.js</code>. The framework loads a 3D model and two textures (a car and a skybox). Your task is to implement the core logic for Phong shading, texture mapping and skybox rendering. The <code>example.js</code> file provides a WebGL reference implementation for comparison. Again, the goal is to match the output of the WebGL rendering as closely as possible. Use the toggle switches to enable/disable texturing and Phong shading to see the effects of your implementations.
+        </p>
+        <p>  The framework in <code>main.js</code> sets up the rendering context, loads the model and textures, and provides utility functions for matrix operations and vector math. Use these utilities to implement the required features, but if you need to, feel free to deviate from the provided structure and/or add your own helper functions as well. Comments in the code will guide you on where to implement each feature.
+        </p>
+        <h3>Setup</h3>
+        As before:
+        <pre><code>
+        # Install dependencies
+        npm install
+
+        # Start development server
+        npm run dev</code></pre>
+        <p>Then, open your browser at <code>http://localhost:5173/</code> to view the assignment.</p>
+        <p>You will see two canvases: one for software rendering, which will be used for rendering the 3D object using the functions you implement. This will not show anything until you implemented your own code. The other WebGL canvas uses the javascript version of OpenGL, which shows a rotating, textured and lit car with a sky background. If you implemented everything correctly, both canvases should display the same image, pixel-perfect.
+
+</p>
+    </section>
+</body>
+</html>

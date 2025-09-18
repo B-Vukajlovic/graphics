@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" name="viewport" />
+    <link rel="stylesheet" href="shared.css" />
+    <title>Assignment 4</title>
+    <style>
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', Courier, monospace;
+            color: white;
+            z-index: 100;
+        }
+        .control-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+        .control-label {
+            min-width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <div class="control-item">
+            <label class="control-label">Texturing:</label>
+            <toggle-switch id="texturingToggle" checked></toggle-switch>
+            <span id="texturingStatus">ON</span>
+        </div>
+        <div class="control-item">
+            <label class="control-label">Phong Shading:</label>
+            <toggle-switch id="phongToggle" checked></toggle-switch>
+            <span id="phongStatus">ON</span>
+        </div>
+    </div>
+    
+    <div class="canvas-row">
+        <div class="canvas-block">
+            <p>software</p>
+            <canvas id="myCanvas" class="small_canvas" width="160" height="120"></canvas>
+        </div>
+        <div class="canvas-block">
+            <p>webgl</p>
+            <canvas id="exampleCanvas" class="small_canvas" width="160" height="120"></canvas>
+        </div>
+        <div class="canvas-block">
+            <p>image</p>
+            <canvas id="imageCanvas" class="square_canvas"></canvas>
+        </div>
+    </div>
+</body>
+<script type="module" src="toggle-switch.js"></script>
+<script type="module" src="main.js"></script>
+<script type="module" src="example.js"></script>
+
+</html>
