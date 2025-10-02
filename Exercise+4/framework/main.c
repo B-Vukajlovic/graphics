@@ -417,20 +417,59 @@ ray_trace(void)
     image_plane_height = 2.0 * tan(0.5*VFOV/180*M_PI);
     image_plane_width = image_plane_height * (1.0 * framebuffer_width / framebuffer_height);
 
-    // ...
-    // ...
-    // ...
+    vec3 plane_center = v3_add(scene_camera_position, forward_vector);
 
     // Loop over all pixels in the framebuffer
     for (j = 0; j < framebuffer_height; j++)
     {
         for (i = 0; i < framebuffer_width; i++)
         {
-            // ...
-            // ...
-            // ...
+            if (!do_antialiasing)
+            {
+                // Single sample at pixel center
+                float u = ((i + 0.5f) / framebuffer_width  - 0.5f) * image_plane_width;
+                float v = ((j + 0.5f) / framebuffer_height - 0.5f) * image_plane_height;
 
-            // Output pixel color
+                vec3 pixel_point = v3_add(plane_center,
+                                    v3_add(v3_multiply(right_vector, u),
+                                           v3_multiply(up_vector, v)));
+
+                vec3 ray_origin    = scene_camera_position;
+                vec3 ray_direction = v3_normalize(v3_subtract(pixel_point, scene_camera_position));
+
+                color = ray_color(0, ray_origin, ray_direction);
+            }
+            else
+            {
+                // 2x2 supersampling: centers of 4 subpixels
+                const float offsets[4][2] = {
+                    { -0.25f, -0.25f },
+                    {  0.25f, -0.25f },
+                    { -0.25f,  0.25f },
+                    {  0.25f,  0.25f }
+                };
+
+                vec3 acc = v3_create(0, 0, 0);
+
+                for (int s = 0; s < 4; ++s)
+                {
+                    float u = ((i + 0.5f + offsets[s][0]) / framebuffer_width  - 0.5f) * image_plane_width;
+                    float v = ((j + 0.5f + offsets[s][1]) / framebuffer_height - 0.5f) * image_plane_height;
+
+                    vec3 sub_pixel = v3_add(plane_center,
+                                      v3_add(v3_multiply(right_vector, u),
+                                             v3_multiply(up_vector, v)));
+
+                    vec3 ray_origin    = scene_camera_position;
+                    vec3 ray_direction = v3_normalize(v3_subtract(sub_pixel, scene_camera_position));
+
+                    vec3 c = ray_color(0, ray_origin, ray_direction);
+                    acc = v3_add(acc, c);
+                }
+
+                color = v3_multiply(acc, 0.25f); // average of 4 samples
+            }
+
             put_pixel(i, j, color.x, color.y, color.z);
         }
 
