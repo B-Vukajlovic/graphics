@@ -441,7 +441,6 @@ ray_trace(void)
             }
             else
             {
-                // 2x2 supersampling: centers of 4 subpixels
                 const float offsets[4][2] = {
                     { -0.25f, -0.25f },
                     {  0.25f, -0.25f },

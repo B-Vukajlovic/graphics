@@ -175,104 +175,10 @@ ray_intersects_sphere(intersection_point* ip, sphere sph,
 //
 // Returns 0 if there are no intersections
 
-int
+static int
 find_first_intersected_bvh_triangle(intersection_point* ip,
     vec3 ray_origin, vec3 ray_direction)
 {
-    if (bvh_root == NULL)
-        return 0;
-
-    // Iterative traversal with a small local stack
-    const int MAX_STACK = 128;
-    const bvh_node* stack[MAX_STACK];
-    int sp = 0;
-
-    const bvh_node* node = bvh_root;
-
-    // Best hit so far
-    int have_hit = 0;
-    float best_t = C_INFINITY;
-    intersection_point best_ip;
-
-    // Push root if ray intersects root bbox
-    float tmin, tmax;
-    if (!bbox_intersect(&tmin, &tmax, node->bbox, ray_origin, ray_direction, 0.0f, best_t))
-        return 0;
-
-    stack[sp++] = node;
-
-    while (sp > 0)
-    {
-        node = stack[--sp];
-
-        // Early bbox reject using current best_t as upper bound
-        if (!bbox_intersect(&tmin, &tmax, node->bbox, ray_origin, ray_direction, 0.0f, best_t))
-            continue;
-
-        if (node->is_leaf)
-        {
-            triangle* tris = leaf_node_triangles(node);
-            int       ntri = leaf_node_num_triangles(node);
-
-            for (int i = 0; i < ntri; ++i)
-            {
-                intersection_point ip_tmp;
-                if (ray_intersects_triangle(&ip_tmp, tris[i], ray_origin, ray_direction))
-                {
-                    // Compute parametric t from hit point (independent of ip_tmp internals)
-                    float t = v3_dotprod(v3_subtract(ip_tmp.p, ray_origin), ray_direction);
-                    if (t > 0.0f && t < best_t)
-                    {
-                        best_t  = t;
-                        best_ip = ip_tmp;
-                        have_hit = 1;
-                    }
-                }
-            }
-        }
-        else
-        {
-            // Order children by entry distance to traverse nearer first
-            const bvh_node* left  = node->u.inner.left_child;
-            const bvh_node* right = node->u.inner.right_child;
-
-            float ltmin, ltmax, rtmin, rtmax;
-            int hitL = bbox_intersect(&ltmin, &ltmax, left->bbox,  ray_origin, ray_direction, 0.0f, best_t);
-            int hitR = bbox_intersect(&rtmin, &rtmax, right->bbox, ray_origin, ray_direction, 0.0f, best_t);
-
-            if (hitL && hitR)
-            {
-                // Push farther first, then nearer so nearer is processed next
-                if (ltmin < rtmin)
-                {
-                    stack[sp++] = right;
-                    stack[sp++] = left;
-                }
-                else
-                {
-                    stack[sp++] = left;
-                    stack[sp++] = right;
-                }
-            }
-            else if (hitL)
-            {
-                stack[sp++] = left;
-            }
-            else if (hitR)
-            {
-                stack[sp++] = right;
-            }
-        }
-
-        // Guard against stack overflow (shouldn’t happen with given max depth)
-        if (sp >= MAX_STACK) sp = MAX_STACK - 1;
-    }
-
-    if (have_hit)
-    {
-        *ip = best_ip;
-        return 1;
-    }
     return 0;
 }
 
