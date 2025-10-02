@@ -34,17 +34,36 @@ const specularColor = { r: 0.2, g: 0.2, b: 1.0 };
 const shininess = 32.0;
 
 function clipToScreen(point) {
-    // Implement this: Convert a point from homogeneous clip space to screen space.
-    // Use the w component to perform perspective division and map to canvas coordinates.
-    // Return an object with x, y, z properties.
+    // perspective divide
+    const invW = 1.0 / point.w;
+    const ndcX = point.x * invW;
+    const ndcY = point.y * invW;
+    const ndcZ = point.z * invW; // in [-1, 1]
+
+    // map to screen
+    const sx = (ndcX * 0.5 + 0.5) * width;
+    const sy = (1.0 - (ndcY * 0.5 + 0.5)) * height;
+
+    return { x: sx, y: sy, z: ndcZ };
 }
 
 const projection = Mat4.perspective( Math.PI / 4, canvas.width / canvas.height, 0.01, 1000);
 
 function nearestSample(imageData, u, v) {
-    // Implement this: Implement nearest-neighbor texture sampling.
-    // Given normalized UV coordinates (u, v), return the texel color from the texture.
-    // Use Math.floor to select the nearest texel.
+    // wrap UVs into [0,1)
+    const uw = ((u % 1) + 1) % 1;
+    const vw = ((v % 1) + 1) % 1;
+
+    const tw = imageData.width;
+    const th = imageData.height;
+    const data = imageData.data;
+
+    // nearest-neighbor
+    const tx = Math.min(tw - 1, Math.max(0, Math.floor(uw * tw)));
+    const ty = Math.min(th - 1, Math.max(0, Math.floor(vw * th)));
+
+    const idx = (ty * tw + tx) * 4;
+    return { r: data[idx], g: data[idx + 1], b: data[idx + 2] };
 }
 
 function edgeFunction(a, b, p){
@@ -60,43 +79,50 @@ function drawTriangle(mvp, A, B, C, texture, modelMatrix) {
     if (clipA.w <= 0 || clipB.w <= 0 || clipC.w <= 0) return;
 
     // Transform vertices to world space for lighting calculations
-    // Implement this:
-    // A.worldPos = 
-    // B.worldPos = 
-    // C.worldPos = 
+    const Aw = Mat4.apply(A.vert, modelMatrix);
+    const Bw = Mat4.apply(B.vert, modelMatrix);
+    const Cw = Mat4.apply(C.vert, modelMatrix);
+
+    A.worldPos = { x: Aw.x / Aw.w, y: Aw.y / Aw.w, z: Aw.z / Aw.w };
+    B.worldPos = { x: Bw.x / Bw.w, y: Bw.y / Bw.w, z: Bw.z / Bw.w };
+    C.worldPos = { x: Cw.x / Cw.w, y: Cw.y / Cw.w, z: Cw.z / Cw.w };
 
     // Transform normals to world space
-    // For normals, we use the normal transformation: inverse transpose of modelMatrix
-    // Implement this:
-    // A.worldNormal = 
-    // B.worldNormal = 
-    // C.worldNormal = 
+    const normalMat3 = extractRotation(modelMatrix);
+    const nAw = normalize(multiplyMat3Vec3(normalMat3, { x: A.normal[0], y: A.normal[1], z: A.normal[2] }));
+    const nBw = normalize(multiplyMat3Vec3(normalMat3, { x: B.normal[0], y: B.normal[1], z: B.normal[2] }));
+    const nCw = normalize(multiplyMat3Vec3(normalMat3, { x: C.normal[0], y: C.normal[1], z: C.normal[2] }));
+
+    A.worldNormal = nAw;
+    B.worldNormal = nBw;
+    C.worldNormal = nCw;
 
     // Perspective correct attribute evaluation
-    // Implement this:
-    // A.oneOverW = 
-    // B.oneOverW = 
-    // C.oneOverW = 
+    A.oneOverW = 1.0 / clipA.w;
+    B.oneOverW = 1.0 / clipB.w;
+    C.oneOverW = 1.0 / clipC.w;
 
-    // A.uvOverW = 
-    // B.uvOverW = 
-    // C.uvOverW = 
+    A.uvOverW = [A.uv[0] * A.oneOverW, A.uv[1] * A.oneOverW];
+    B.uvOverW = [B.uv[0] * B.oneOverW, B.uv[1] * B.oneOverW];
+    C.uvOverW = [C.uv[0] * C.oneOverW, C.uv[1] * C.oneOverW];
 
-    // A.normOverW = 
-    // B.normOverW = 
-    // C.normOverW = 
+    const nAobj = normalize({ x: A.normal[0], y: A.normal[1], z: A.normal[2] });
+    const nBobj = normalize({ x: B.normal[0], y: B.normal[1], z: B.normal[2] });
+    const nCobj = normalize({ x: C.normal[0], y: C.normal[1], z: C.normal[2] });
+
+    A.normOverW = [nAobj.x * A.oneOverW, nAobj.y * A.oneOverW, nAobj.z * A.oneOverW];
+    B.normOverW = [nBobj.x * B.oneOverW, nBobj.y * B.oneOverW, nBobj.z * B.oneOverW];
+    C.normOverW = [nCobj.x * C.oneOverW, nCobj.y * C.oneOverW, nCobj.z * C.oneOverW];
 
     // World position interpolation data
-    // Implement this:
-    // A.worldPosOverW = 
-    // B.worldPosOverW = 
-    // C.worldPosOverW = 
+    A.worldPosOverW = [A.worldPos.x * A.oneOverW, A.worldPos.y * A.oneOverW, A.worldPos.z * A.oneOverW];
+    B.worldPosOverW = [B.worldPos.x * B.oneOverW, B.worldPos.y * B.oneOverW, B.worldPos.z * B.oneOverW];
+    C.worldPosOverW = [C.worldPos.x * C.oneOverW, C.worldPos.y * C.oneOverW, C.worldPos.z * C.oneOverW];
 
     // World normal interpolation data
-    // Implement this:
-    // A.worldNormOverW = 
-    // B.worldNormOverW = 
-    // C.worldNormOverW = 
+    A.worldNormOverW = [A.worldNormal.x * A.oneOverW, A.worldNormal.y * A.oneOverW, A.worldNormal.z * A.oneOverW];
+    B.worldNormOverW = [B.worldNormal.x * B.oneOverW, B.worldNormal.y * B.oneOverW, B.worldNormal.z * B.oneOverW];
+    C.worldNormOverW = [C.worldNormal.x * C.oneOverW, C.worldNormal.y * C.oneOverW, C.worldNormal.z * C.oneOverW];
 
     const screenA = clipToScreen(clipA);
     const screenB = clipToScreen(clipB);
@@ -197,28 +223,50 @@ function drawTriangle(mvp, A, B, C, texture, modelMatrix) {
 }
 
 
-function extractRotation(mat) {
+function extractRotation(m) {
     // Implement this: Return the upper-left 3x3 rotation matrix from a 4x4 matrix.
+    return [
+        m[0][0], m[1][0], m[2][0],  // column 0
+        m[0][1], m[1][1], m[2][1],  // column 1
+        m[0][2], m[1][2], m[2][2],  // column 2
+    ];
 }
 
 function multiplyMat3Vec3(m, v) {
     // Implement this: Multiply a 3x3 matrix with a 3D vector. Return the resulting vector.
+    return {
+        x: m[0] * v.x + m[3] * v.y + m[6] * v.z,
+        y: m[1] * v.x + m[4] * v.y + m[7] * v.z,
+        z: m[2] * v.x + m[5] * v.y + m[8] * v.z,
+    };
 }
 
 function normalize(v) {
     // Implement this: Normalize a 3D vector. Return the normalized vector.
+    const len = Math.hypot(v.x, v.y, v.z);
+    if (len === 0) return { x: 0, y: 0, z: 0 };
+    const inv = 1.0 / len;
+    return { x: v.x * inv, y: v.y * inv, z: v.z * inv };
 }
 
 function dot(a, b) {
     // Implement this: Calculate the dot product of two 3D vectors.
+    return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 function subtract(a, b) {
     // Implement this: Subtract vector b from vector a. Return the resulting vector.
+    return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
 }
 
 function reflect(incident, normal) {
     // Implement this: Reflect incident vector around normal. Return the reflected vector.
+    const d = 2.0 * dot(incident, normal);
+    return {
+        x: incident.x - d * normal.x,
+        y: incident.y - d * normal.y,
+        z: incident.z - d * normal.z,
+    };
 }
 
 // Calculate Phong lighting for a given pixel
@@ -226,6 +274,27 @@ function calculatePhongLighting(worldPos, nrml, worldNormal, cameraWorldPos, bas
     // Implement this:
     // Calculate ambient, diffuse, and specular components and return the final color as
     // {r, g, b} in the range [0, 255].
+    // normalize inputs
+
+    const N = normalize(worldNormal);
+    const L = { x: lightDirection[0], y: lightDirection[1], z: lightDirection[2] }; // light dir (to surface)
+    const V = normalize(subtract(cameraWorldPos, worldPos));                         // view dir (to camera)
+
+    const R = reflect({ x: -L.x, y: -L.y, z: -L.z }, N);
+
+    const ndotl = Math.max(0.0, dot(N, L));
+    const spec = Math.pow(Math.max(0.0, dot(R, V)), shininess);
+
+    const r = ambientColor.r * baseColor.r + diffuseColor.r * baseColor.r * ndotl + specularColor.r * spec;
+    const g = ambientColor.g * baseColor.g + diffuseColor.g * baseColor.g * ndotl + specularColor.g * spec;
+    const b = ambientColor.b * baseColor.b + diffuseColor.b * baseColor.b * ndotl + specularColor.b * spec;
+
+    // Clamp to [0,255]
+    return {
+        r: Math.max(0, Math.min(255, Math.round(r * 255))),
+        g: Math.max(0, Math.min(255, Math.round(g * 255))),
+        b: Math.max(0, Math.min(255, Math.round(b * 255))),
+    };
 }
 
 // Implement this: Render a skybox by sampling a spherical environment map texture.
@@ -258,6 +327,34 @@ function drawSkybox(texture) {
     //    f) Sample the texture at (u, v) and set the pixel color
     //       - Use nearestSample(texture, u, v) to get the color
     //       - Use setPixel(imageData, drawData, x, y, clr.r, clr.g, clr.b) to draw the pixel
+    // 1) camera rotation (ignore translation)
+    const camRot = extractRotation(view);
+
+    // 2) iterate pixels
+    for (let y = 0; y < height; y++) {
+        const ndcY = 1.0 - (2.0 * (y + 0.5) / height);
+        for (let x = 0; x < width; x++) {
+            const ndcX = (2.0 * (x + 0.5) / width) - 1.0;
+
+            // 3) direction in camera space (simple ray)
+            const dirNDC = { x: ndcX, y: ndcY, z: 1.0 };
+
+            // 4) rotate by camera orientation and normalize
+            const dirWorld = normalize(multiplyMat3Vec3(camRot, dirNDC));
+
+            // 5) spherical mapping
+            const phi = Math.atan2(dirWorld.z, dirWorld.x); // [-π, π]
+            const theta = Math.acos(Math.max(-1, Math.min(1, dirWorld.y))); // [0, π]
+
+            // 6) to UV
+            const u = (phi + Math.PI) / (2.0 * Math.PI);
+            const v = theta / Math.PI;
+
+            // 7) sample + draw
+            const clr = nearestSample(texture, u, v);
+            setPixel(imageData, drawData, x, y, clr.r, clr.g, clr.b);
+        }
+    }
 }
 
 
